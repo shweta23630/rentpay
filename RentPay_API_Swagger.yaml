@@ -1,0 +1,901 @@
+openapi: 3.0.3
+info:
+  title: RentPay API
+  description: |
+    The RentPay API provides comprehensive endpoints for managing rental payments, customer onboarding, 
+    landlord management, and transaction processing. All APIs use encrypted payloads and require 
+    proper authentication headers.
+  version: 1.0.0
+  contact:
+    name: RentPay API Support
+    email: support@rentpay.com
+
+servers:
+  - url: https://qaswapi.fibe.in/rentpayqa
+    description: QA Environment
+  - url: https://swapi.fibe.in/rentpay
+    description: Production Environment
+
+security:
+  - CustomerAuth: []
+  - UuidAuth: []
+  - BearerAuth: []
+
+components:
+  securitySchemes:
+    CustomerAuth:
+      type: apiKey
+      in: header
+      name: customerRefNum
+      description: Customer reference number for authentication
+    UuidAuth:
+      type: apiKey
+      in: header
+      name: uuid
+      description: Unique identifier for request tracking
+    BearerAuth:
+      type: http
+      scheme: bearer
+      description: Bearer token for API authentication
+
+  schemas:
+    CommonRequest:
+      type: object
+      required:
+        - appVersion
+        - appId
+        - data
+      properties:
+        appVersion:
+          type: string
+          example: "11.80"
+          description: Application version
+        appId:
+          type: integer
+          example: 12
+          description: Application identifier
+        data:
+          type: object
+          description: Request-specific data payload
+
+    CommonResponse:
+      type: object
+      properties:
+        statusCode:
+          type: integer
+          description: HTTP status code
+          example: 200
+        statusMsg:
+          type: string
+          description: Status message
+          example: "Success"
+        statusDes:
+          type: string
+          description: Detailed status description
+          example: "Operation completed successfully"
+        body:
+          type: object
+          description: Response data payload (optional)
+
+    CustomerDetails:
+      type: object
+      properties:
+        firstName:
+          type: string
+          example: "Apoorv"
+        lastName:
+          type: string
+          example: "Gautam"
+        mobileNumber:
+          type: string
+          example: "8950345489"
+        dob:
+          type: string
+          format: date
+          example: "1990-01-01"
+        status:
+          type: string
+          example: "Active"
+        panNumber:
+          type: string
+          example: "DSZPG0433H"
+
+    LandlordDetails:
+      type: object
+      properties:
+        mobileNumber:
+          type: integer
+          example: 8950345489
+        name:
+          type: string
+          example: "Apoorv Gautam"
+        panNo:
+          type: string
+          example: "DSZPG0433H"
+        agreementDate:
+          type: string
+          format: date
+          example: "2025-09-01"
+        nickName:
+          type: string
+          example: "Jane"
+        rpSubsId:
+          type: integer
+          example: 12345
+        beneficiaryDetails:
+          $ref: '#/components/schemas/BeneficiaryDetails'
+
+    BeneficiaryDetails:
+      type: object
+      properties:
+        accountNumber:
+          type: string
+          example: "9876543210"
+        ifscCode:
+          type: string
+          example: "BANK0001234"
+        bankName:
+          type: string
+          example: "Bank of Example"
+        branchName:
+          type: string
+          example: "Example Branch"
+
+    FieldInfo:
+      type: object
+      properties:
+        value:
+          type: string
+          description: Field value
+        editable:
+          type: string
+          enum: ["yes", "no"]
+          description: Whether the field can be edited
+
+    LandlordAccountDetail:
+      type: object
+      properties:
+        mobileNumber:
+          type: string
+          example: "9876543210"
+        name:
+          type: string
+          example: "John Doe"
+        amount:
+          type: number
+          example: 100000
+        agreementDate:
+          type: string
+          format: date
+          example: "2024-01-15"
+        nickName:
+          type: string
+          example: "Johnny"
+        beneficiaryType:
+          type: string
+          enum: ["BANK", "UPI"]
+          example: "BANK"
+        accountHolderName:
+          type: string
+          example: "John Doe"
+        accountNo:
+          type: string
+          nullable: true
+          example: "1234567890123456"
+        ifscCode:
+          type: string
+          nullable: true
+          example: "HDFC0001234"
+        vpa:
+          type: string
+          nullable: true
+          example: "priya.sharma@paytm"
+
+    ErrorResponse:
+      type: object
+      properties:
+        statusCode:
+          type: integer
+          example: 500
+        statusMsg:
+          type: string
+          example: "Internal Server Error"
+        statusDes:
+          type: string
+          example: "An unexpected error occurred"
+
+paths:
+  /saveLandlordDetails:
+    post:
+      summary: Save Landlord Details
+      description: Save landlord information including personal details and beneficiary account information
+      tags:
+        - Landlord Management
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              allOf:
+                - $ref: '#/components/schemas/CommonRequest'
+                - type: object
+                  properties:
+                    data:
+                      type: object
+                      required:
+                        - deviceId
+                        - customerRefNum
+                        - requestId
+                        - customerDetails
+                        - landlordDetails
+                      properties:
+                        deviceId:
+                          type: string
+                          example: "12CC6C2B33-A5F5-4A98-A29C-32EF901DC3CF"
+                        customerRefNum:
+                          type: string
+                          example: "27901864mkmjpv"
+                        requestId:
+                          type: string
+                          example: "638912689924612736"
+                        customerDetails:
+                          $ref: '#/components/schemas/CustomerDetails'
+                        landlordDetails:
+                          $ref: '#/components/schemas/LandlordDetails'
+      responses:
+        '200':
+          description: Landlord details saved successfully
+          content:
+            application/json:
+              schema:
+                allOf:
+                  - $ref: '#/components/schemas/CommonResponse'
+                  - type: object
+                    properties:
+                      statusMsg:
+                        example: "Landlord details saved successfully"
+        '400':
+          description: Bad Request
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ErrorResponse'
+        '500':
+          description: Internal Server Error
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ErrorResponse'
+
+  /saveCustomerDetails:
+    post:
+      summary: Save Customer Details
+      description: Save or update customer personal information
+      tags:
+        - Customer Management
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              allOf:
+                - $ref: '#/components/schemas/CommonRequest'
+                - type: object
+                  properties:
+                    data:
+                      type: object
+                      required:
+                        - customerRefNum
+                        - customerDetails
+                        - requestId
+                      properties:
+                        customerRefNum:
+                          type: string
+                          example: "27901864mkmjpv"
+                        customerDetails:
+                          $ref: '#/components/schemas/CustomerDetails'
+                        requestId:
+                          type: string
+                          example: "638912689924612736"
+      responses:
+        '200':
+          description: Customer details saved successfully
+          content:
+            application/json:
+              schema:
+                allOf:
+                  - $ref: '#/components/schemas/CommonResponse'
+                  - type: object
+                    properties:
+                      statusMsg:
+                        example: "Success"
+                      statusDes:
+                        example: "Customer details saved"
+        '400':
+          description: Bad Request
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ErrorResponse'
+        '500':
+          description: Internal Server Error
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ErrorResponse'
+
+  /fetchCustomerDetails:
+    post:
+      summary: Fetch Customer Details
+      description: Retrieve customer information with editable field indicators
+      tags:
+        - Customer Management
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              allOf:
+                - $ref: '#/components/schemas/CommonRequest'
+                - type: object
+                  properties:
+                    data:
+                      type: object
+                      required:
+                        - customerRefNum
+                        - requestId
+                      properties:
+                        customerRefNum:
+                          type: string
+                          example: "27901864mkmjpv"
+                        requestId:
+                          type: string
+                          example: "638912689924612736"
+      responses:
+        '200':
+          description: Customer details retrieved successfully
+          content:
+            application/json:
+              schema:
+                allOf:
+                  - $ref: '#/components/schemas/CommonResponse'
+                  - type: object
+                    properties:
+                      statusMsg:
+                        example: "Success"
+                      statusDes:
+                        example: "Customer found"
+                      body:
+                        type: object
+                        properties:
+                          customerDetails:
+                            type: object
+                            properties:
+                              firstName:
+                                $ref: '#/components/schemas/FieldInfo'
+                              lastName:
+                                $ref: '#/components/schemas/FieldInfo'
+                              mobileNum:
+                                $ref: '#/components/schemas/FieldInfo'
+                              dob:
+                                $ref: '#/components/schemas/FieldInfo'
+                              panNumber:
+                                $ref: '#/components/schemas/FieldInfo'
+        '404':
+          description: Customer not found
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ErrorResponse'
+        '500':
+          description: Internal Server Error
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ErrorResponse'
+
+  /saveConsent:
+    post:
+      summary: Save Consent
+      description: Record customer consent for rental payment services
+      tags:
+        - Consent Management
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              allOf:
+                - $ref: '#/components/schemas/CommonRequest'
+                - type: object
+                  properties:
+                    data:
+                      type: object
+                      required:
+                        - deviceId
+                        - customerRefNum
+                        - requestId
+                      properties:
+                        deviceId:
+                          type: string
+                          example: "12CC6C2B33-A5F5-4A98-A29C-32EF901DC3CF"
+                        customerRefNum:
+                          type: string
+                          example: "27901864mkmjpv"
+                        requestId:
+                          type: string
+                          example: "638912689924612736"
+      responses:
+        '200':
+          description: Consent saved successfully
+          content:
+            application/json:
+              schema:
+                allOf:
+                  - $ref: '#/components/schemas/CommonResponse'
+                  - type: object
+                    properties:
+                      statusMsg:
+                        example: "success"
+                      statusDes:
+                        example: "Consent record saved"
+        '400':
+          description: Bad Request
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ErrorResponse'
+        '500':
+          description: Internal Server Error
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ErrorResponse'
+
+  /determineJourneyStatus:
+    post:
+      summary: Determine Journey Status
+      description: Determine the current stage of customer onboarding journey
+      tags:
+        - Journey Management
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              allOf:
+                - $ref: '#/components/schemas/CommonRequest'
+                - type: object
+                  properties:
+                    data:
+                      type: object
+                      required:
+                        - deviceId
+                        - customerRefNum
+                        - requestId
+                      properties:
+                        deviceId:
+                          type: string
+                          example: "12CC6C2B33-A5F5-4A98-A29C-32EF901DC3CF"
+                        customerRefNum:
+                          type: string
+                          example: "27901864mkmjpv"
+                        requestId:
+                          type: string
+                          example: "638912689924612736"
+      responses:
+        '200':
+          description: Journey status determined successfully
+          content:
+            application/json:
+              schema:
+                allOf:
+                  - $ref: '#/components/schemas/CommonResponse'
+                  - type: object
+                    properties:
+                      statusMsg:
+                        example: "Successful"
+                      statusDes:
+                        example: "Successful"
+                      body:
+                        type: object
+                        properties:
+                          currentblock:
+                            type: string
+                            enum: ["CONSENT", "ONBOARDING", "DASHBOARD"]
+                            example: "ONBOARDING"
+                          consentData:
+                            type: object
+                            properties:
+                              title:
+                                type: string
+                                example: "PAY RENT VIA CC"
+                              subTitle:
+                                type: string
+                                example: "the comfort for credit now for your rental payments"
+                          customerDetails:
+                            type: object
+                            additionalProperties:
+                              $ref: '#/components/schemas/FieldInfo'
+                          dashboardData:
+                            type: object
+                            description: Dashboard-specific data
+        '500':
+          description: Internal Server Error
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ErrorResponse'
+
+  /createFinalRentDetails:
+    post:
+      summary: Create Final Rent Details
+      description: Calculate and retrieve final rent payment details with charges breakdown
+      tags:
+        - Transaction Management
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              allOf:
+                - $ref: '#/components/schemas/CommonRequest'
+                - type: object
+                  properties:
+                    data:
+                      type: object
+                      required:
+                        - customerRefNum
+                        - deviceId
+                        - requestId
+                        - landlordId
+                        - amount
+                      properties:
+                        customerRefNum:
+                          type: integer
+                          example: 12345
+                        deviceId:
+                          type: string
+                          example: "ccbb05f3d0bd9f60"
+                        requestId:
+                          type: string
+                          example: "1756725576883"
+                        landlordId:
+                          type: integer
+                          example: 67890
+                        amount:
+                          type: number
+                          format: float
+                          example: 1500.75
+                        promoCodeApplied:
+                          type: string
+                          example: "DISCOUNT10"
+                        isExpressSettlement:
+                          type: boolean
+                          example: true
+      responses:
+        '200':
+          description: Final rent details calculated successfully
+          content:
+            application/json:
+              schema:
+                allOf:
+                  - $ref: '#/components/schemas/CommonResponse'
+                  - type: object
+                    properties:
+                      statusMsg:
+                        example: "Success"
+                      statusDes:
+                        example: "Final rent details fetched successfully"
+                      body:
+                        type: object
+                        properties:
+                          customerId:
+                            type: integer
+                            example: 123
+                          rentAmount:
+                            type: number
+                            format: float
+                            example: 50000.00
+                          serviceCharges:
+                            type: number
+                            format: float
+                            example: 1000.00
+                          amountPayable:
+                            type: number
+                            format: float
+                            example: 51000.00
+                          promoCodeApplied:
+                            type: boolean
+                            example: false
+                          landLordDetails:
+                            type: object
+                            properties:
+                              landlordId:
+                                type: integer
+                                example: 456
+                              landlordName:
+                                type: string
+                                example: "John Doe"
+                              accountNoMasked:
+                                type: string
+                                example: "****1234"
+                              landlordBeneficiaryId:
+                                type: integer
+                                example: 789
+        '400':
+          description: Bad Request
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ErrorResponse'
+        '500':
+          description: Internal Server Error
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ErrorResponse'
+
+  /fetchLandlordAccountDetails:
+    post:
+      summary: Fetch Landlord Account Details
+      description: Retrieve all landlord account details associated with a customer
+      tags:
+        - Landlord Management
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              allOf:
+                - $ref: '#/components/schemas/CommonRequest'
+                - type: object
+                  properties:
+                    data:
+                      type: object
+                      required:
+                        - customerRefNum
+                        - deviceId
+                        - requestId
+                      properties:
+                        customerRefNum:
+                          type: integer
+                          example: 24423434
+                        deviceId:
+                          type: string
+                          example: "384984898049"
+                        requestId:
+                          type: string
+                          example: "389797797979"
+      responses:
+        '200':
+          description: Landlord account details retrieved successfully
+          content:
+            application/json:
+              schema:
+                allOf:
+                  - $ref: '#/components/schemas/CommonResponse'
+                  - type: object
+                    properties:
+                      statusMsg:
+                        example: "Success"
+                      statusDes:
+                        example: "Consent record saved successfully"
+                      body:
+                        type: object
+                        properties:
+                          landlordAccountDetails:
+                            type: array
+                            items:
+                              $ref: '#/components/schemas/LandlordAccountDetail'
+        '400':
+          description: Bad Request
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ErrorResponse'
+        '500':
+          description: Internal Server Error
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ErrorResponse'
+
+  /createOrder:
+    post:
+      summary: Create Order
+      description: Create payment order for rent transaction
+      tags:
+        - Transaction Management
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              allOf:
+                - $ref: '#/components/schemas/CommonRequest'
+                - type: object
+                  properties:
+                    data:
+                      type: object
+                      required:
+                        - customerRefNum
+                        - landLordId
+                        - beneficiaryId
+                        - settlementType
+                        - additionalParams
+                      properties:
+                        customerRefNum:
+                          type: string
+                          example: "27901864mkmjpv"
+                        landLordId:
+                          type: integer
+                          example: 67890
+                        beneficiaryId:
+                          type: integer
+                          example: 12345
+                        settlementType:
+                          type: string
+                          enum: ["STANDARD", "EXPRESS"]
+                          example: "STANDARD"
+                        additionalParams:
+                          type: object
+                          properties:
+                            transactionAmount:
+                              type: number
+                              example: 50000.00
+                            serviceCharges:
+                              type: number
+                              example: 1000.00
+                            actualRent:
+                              type: number
+                              example: 49000.00
+                            promoCodeId:
+                              type: string
+                              example: "PROMO123"
+                            promoCodeDiscount:
+                              type: number
+                              example: 500.00
+                            cashBackId:
+                              type: string
+                              example: "CASH123"
+      responses:
+        '200':
+          description: Order created successfully
+          content:
+            application/json:
+              schema:
+                allOf:
+                  - $ref: '#/components/schemas/CommonResponse'
+                  - type: object
+                    properties:
+                      statusMsg:
+                        example: "Success"
+                      statusDes:
+                        example: "Order created successfully"
+                      body:
+                        type: object
+                        properties:
+                          customerId:
+                            type: integer
+                            example: 12345
+                          mobileNumber:
+                            type: string
+                            example: "8950345489"
+                          pgTxnId:
+                            type: integer
+                            example: 77777
+                          transactionStatus:
+                            type: string
+                            example: "INITIATED"
+                          transactionId:
+                            type: integer
+                            example: 98765
+        '400':
+          description: Bad Request
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ErrorResponse'
+        '404':
+          description: Customer not found
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ErrorResponse'
+        '500':
+          description: Internal Server Error
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ErrorResponse'
+
+  /getTransactionHistory:
+    post:
+      summary: Get Transaction History
+      description: Retrieve customer transaction history with filtering options
+      tags:
+        - Transaction Management
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              allOf:
+                - $ref: '#/components/schemas/CommonRequest'
+                - type: object
+                  properties:
+                    data:
+                      type: object
+                      required:
+                        - customerRefNum
+                      properties:
+                        customerRefNum:
+                          type: string
+                          example: "27901864mkmjpv"
+                        isFromDashboard:
+                          type: boolean
+                          example: false
+                          description: Flag to indicate if request is from dashboard
+      responses:
+        '200':
+          description: Transaction history retrieved successfully
+          content:
+            application/json:
+              schema:
+                allOf:
+                  - $ref: '#/components/schemas/CommonResponse'
+                  - type: object
+                    properties:
+                      statusMsg:
+                        example: "Success"
+                      statusDes:
+                        example: "Transaction history retrieved successfully"
+                      body:
+                        type: object
+                        properties:
+                          transactions:
+                            type: array
+                            items:
+                              type: object
+                              properties:
+                                transactionId:
+                                  type: integer
+                                  example: 12345
+                                amount:
+                                  type: number
+                                  example: 50000.00
+                                status:
+                                  type: string
+                                  example: "COMPLETED"
+                                transactionDate:
+                                  type: string
+                                  format: date-time
+                                  example: "2024-09-01T10:30:00Z"
+                                landlordName:
+                                  type: string
+                                  example: "John Doe"
+        '400':
+          description: Bad Request
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ErrorResponse'
+        '500':
+          description: Internal Server Error
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ErrorResponse'
+
+tags:
+  - name: Customer Management
+    description: APIs for managing customer information and onboarding
+  - name: Landlord Management
+    description: APIs for managing landlord and beneficiary details
+  - name: Consent Management
+    description: APIs for handling customer consent and permissions
+  - name: Journey Management
+    description: APIs for managing customer journey and status
+  - name: Transaction Management
+    description: APIs for handling rent payments and transaction processing
